@@ -1,0 +1,257 @@
+/* The step row: one band through all steps, as thick as the share of runs still right. */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  flex: none;
+  width: 1.375rem;
+  height: 0.875rem;
+}
+
+.swatch-new,
+.band-new {
+  background: var(--new-soft);
+}
+
+.swatch-new {
+  border-bottom: 3px solid var(--new);
+}
+
+.swatch-old {
+  height: 0;
+  border-top: 3px solid var(--old);
+}
+
+.swatch-lost,
+.band-lost {
+  background: repeating-linear-gradient(135deg, var(--bad-hatch) 0 2px, transparent 2px 7px) var(--bad-soft);
+}
+
+.steps {
+  --band: 8.5rem;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr)) minmax(8.5rem, 11rem);
+  margin-top: 1rem;
+  border-block: 1px solid var(--rule);
+}
+
+.step {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  min-width: 0;
+}
+
+.step + .step {
+  border-left: 1px solid var(--rule);
+}
+
+.step-top,
+.step-numbers {
+  min-width: 0;
+  padding: 0.75rem 1rem;
+}
+
+.step-name {
+  font-family: var(--code);
+  font-size: 1.0625rem;
+}
+
+.step-state {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: fit-content;
+  margin-top: 0.1875rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.band {
+  position: relative;
+  height: var(--band);
+  background: var(--sunken);
+}
+
+.band > div {
+  position: absolute;
+  inset: 0;
+}
+
+.band-lost {
+  clip-path: var(--lost-across);
+}
+
+.band-new {
+  clip-path: var(--new-across);
+}
+
+.band-old {
+  background: var(--old);
+  clip-path: var(--old-across);
+}
+
+.band-edge {
+  background: var(--new);
+  clip-path: var(--edge-across);
+}
+
+.step-numbers {
+  container-type: inline-size;
+}
+
+.step-rate {
+  font-size: clamp(1.0625rem, 14cqi, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.step-rate .none {
+  font-size: 0.75em;
+}
+
+.step-rate .was {
+  font-weight: 450;
+  color: var(--muted);
+}
+
+.step-numbers p + p {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.step-broke {
+  background: var(--bad-soft);
+  box-shadow: inset 0 0.25rem 0 var(--bad);
+}
+
+.step-broke .step-state {
+  padding: 0.0625rem 0.5rem 0.0625rem 0.375rem;
+  border-radius: 3px;
+  font-weight: 700;
+  color: var(--on-bad);
+  background: var(--bad);
+}
+
+.step-broke .step-rate {
+  color: var(--bad);
+}
+
+.step-broke .was,
+.step-broke .muted {
+  color: var(--ink);
+}
+
+.step-also-broke .step-state {
+  font-weight: 700;
+  color: var(--bad);
+}
+
+.end-counts {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+}
+
+.end-counts dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.end-counts dd {
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+
+/* On a narrow screen, or with many steps, the band runs down the side instead. */
+
+.steps-down {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.steps-down .step {
+  grid-template: "band top" auto "band numbers" 1fr / 5rem minmax(0, 1fr);
+  grid-row: auto;
+}
+
+.steps-down .step + .step {
+  border-left: 0;
+}
+
+.steps-down .step-top {
+  grid-area: top;
+  padding-bottom: 0;
+}
+
+.steps-down .step-numbers {
+  grid-area: numbers;
+  padding-top: 0.375rem;
+}
+
+.steps-down .band {
+  grid-area: band;
+  height: auto;
+}
+
+.steps-down .step + .step .step-top {
+  border-top: 1px solid var(--rule);
+}
+
+.steps-down .band-lost {
+  clip-path: var(--lost-down);
+}
+
+.steps-down .band-new {
+  clip-path: var(--new-down);
+}
+
+.steps-down .band-old {
+  clip-path: var(--old-down);
+}
+
+.steps-down .band-edge {
+  clip-path: var(--edge-down);
+}
+
+.steps-down .step-broke {
+  box-shadow: inset -0.25rem 0 0 var(--bad);
+}
+
+.steps-down .step-end {
+  padding-bottom: 0.75rem;
+}
+
+.steps-down .end-counts {
+  grid-area: numbers;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 2rem;
+  padding-top: 0.375rem;
+}
+
+@media (forced-colors: active) {
+  .band-new {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .step-broke {
+    outline: 3px solid;
+  }
+}

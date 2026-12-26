@@ -1,0 +1,70 @@
+/* About this run: facts, reasoning, limits. */
+
+.facts {
+  display: grid;
+  gap: 0;
+  max-width: 60rem;
+  margin-top: 0.75rem;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 0 1.5rem;
+  padding-block: 0.4375rem;
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 64rem) {
+  .facts-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+    max-width: none;
+  }
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reading li {
+  position: relative;
+  max-width: 72ch;
+  margin-top: 0.75rem;
+  padding-left: 1.75rem;
+}
+
+.reasoning {
+  counter-reset: reason;
+}
+
+.reasoning li {
+  counter-increment: reason;
+}
+
+.reasoning li::before {
+  content: counter(reason) ".";
+  position: absolute;
+  left: 0;
+  color: var(--muted);
+}
+
+.limits li::before {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 0.75em;
+  width: 0.625rem;
+  border-top: 2px solid var(--rule-strong);
+}
+
+@media (max-width: 45rem) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

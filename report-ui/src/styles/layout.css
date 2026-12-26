@@ -1,0 +1,235 @@
+/* Page frame and verdict. */
+
+.page {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+.skip {
+  position: absolute;
+  z-index: 2;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--raised);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.topbar {
+  border-bottom: 1px solid var(--rule);
+}
+
+.topbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  min-height: 3rem;
+}
+
+.wordmark {
+  font-weight: 760;
+  letter-spacing: -0.01em;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 1.25rem;
+  align-self: stretch;
+}
+
+.topbar nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.topbar nav a:hover {
+  color: var(--ink);
+}
+
+.topbar nav a[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.quiet {
+  min-height: 2rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: none;
+  font-size: 0.875rem;
+}
+
+.quiet:hover {
+  border-color: var(--rule-strong);
+}
+
+.theme {
+  margin-left: auto;
+}
+
+main {
+  padding-block: 2.25rem 3rem;
+}
+
+.footer {
+  padding-block: 1.25rem 2rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.section {
+  margin-top: 3.25rem;
+}
+
+.section > h2 + * {
+  margin-top: 0.375rem;
+}
+
+.intro {
+  max-width: 68ch;
+  color: var(--muted);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+}
+
+/* Verdict */
+
+.result {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.875rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.4375rem;
+  border-radius: 3px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.result-bad {
+  color: var(--on-bad);
+  background: var(--bad);
+}
+
+.result-good {
+  color: var(--good);
+  background: var(--good-soft);
+}
+
+.result-warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.verdict h1 {
+  max-width: 32ch;
+}
+
+.because {
+  max-width: 70ch;
+  margin-top: 0.875rem;
+  font-size: 1.125rem;
+}
+
+.must-pass-note {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.example-link {
+  margin-top: 0.625rem;
+}
+
+.must-pass-note .sign {
+  margin-top: 0.375rem;
+}
+
+.tested {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.25rem;
+  margin-top: 1.5rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem;
+}
+
+.tested div {
+  min-width: 0;
+}
+
+.tested dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.tested dd {
+  overflow-wrap: anywhere;
+}
+
+.setting {
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.3125rem;
+  background: var(--sunken);
+  border-radius: 3px;
+}
+
+.problem .command {
+  margin-block: 0.75rem;
+}
+
+@media (max-width: 45rem) {
+  main {
+    padding-top: 1.5rem;
+  }
+
+  .section {
+    margin-top: 2.5rem;
+  }
+
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar-row {
+    gap: 0 1rem;
+  }
+
+  .topbar nav {
+    gap: 1rem;
+    order: 3;
+    width: 100%;
+  }
+
+  .topbar nav a {
+    min-height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .quiet,
+  .segments button,
+  .topbar nav a {
+    transition:
+      color 120ms ease-out,
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+}

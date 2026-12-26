@@ -1,0 +1,15 @@
+/* On paper there is nothing to press. Loaded last, so it wins over the rules it undoes. */
+@media print {
+  .topbar nav,
+  .theme,
+  .skip,
+  .filters {
+    display: none;
+  }
+
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    print-color-adjust: exact;
+  }
+}

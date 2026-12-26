@@ -1,0 +1,229 @@
+/* Colours, type and plain elements.
+   Old is always grey, new is always blue. Red, green and amber only ever mean worse, better and unsure. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 200 800;
+  font-display: block;
+  src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f7f8f8, #12171b);
+  --raised: light-dark(#ffffff, #1a2127);
+  --sunken: light-dark(#eceff0, #0c1013);
+  --ink: light-dark(#17212a, #e4e9ec);
+  --muted: light-dark(#53606b, #9dabb5);
+  --rule: light-dark(#d3d9dd, #2d3841);
+  --rule-strong: light-dark(#7d8a95, #6d7b86);
+
+  --old: light-dark(#5f6c77, #a3b0ba);
+  --new: light-dark(#23568f, #7fb0ea);
+  --new-soft: light-dark(#b3cbe6, #2b4c70);
+  --link: light-dark(#1b4f8a, #93bff0);
+
+  --bad: light-dark(#ad2f14, #ff9a80);
+  --bad-soft: light-dark(#fae7e1, #391d17);
+  --bad-hatch: light-dark(#e2917c, #a3503c);
+  --on-bad: light-dark(#ffffff, #2a0f09);
+  --good: light-dark(#0b6655, #63cfb8);
+  --good-soft: light-dark(#dcf0eb, #12322c);
+  --warn: light-dark(#775000, #ebbd62);
+  --warn-soft: light-dark(#f8ecd0, #33290f);
+
+  --text: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  --code: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", "Noto Sans Mono", monospace;
+
+  font: 400 1rem / 1.5 var(--text);
+  color: var(--ink);
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+h5,
+p,
+ul,
+ol,
+dl,
+dd,
+pre,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h5 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 1.3125rem;
+  font-weight: 680;
+  line-height: 1.25;
+  letter-spacing: -0.006em;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.35;
+}
+
+h5 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+code,
+pre {
+  font-family: var(--code);
+  font-size: 0.875em;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+td > code {
+  display: inline-block;
+  max-width: 12rem;
+  overflow-wrap: break-word;
+}
+
+strong {
+  font-weight: 680;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: light-dark(#cfe0f3, #2c4a6b);
+}
+
+mark {
+  color: inherit;
+  background: none;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tone-bad {
+  color: var(--bad);
+}
+
+.tone-good {
+  color: var(--good);
+}
+
+.tone-warn {
+  color: var(--warn);
+}
+
+.tone-muted {
+  color: var(--muted);
+}
+
+.sign {
+  flex: none;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}

@@ -1,0 +1,395 @@
+/* One case: its runs, the steps side by side, and the difference between outputs. */
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-bottom: 1rem;
+  font-size: 0.9375rem;
+}
+
+.crumbs a:first-child {
+  margin-right: auto;
+}
+
+.case-title {
+  overflow-wrap: anywhere;
+}
+
+.case-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.case-summary .status {
+  font-weight: 680;
+}
+
+.case-summary .must-pass {
+  margin-left: 0;
+}
+
+.tag {
+  overflow-wrap: anywhere;
+}
+
+.case-top {
+  margin-top: 2rem;
+}
+
+.case-top h2 {
+  margin-bottom: 0.5rem;
+}
+
+.source {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.check-text {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.case-checks td:first-child {
+  min-width: 6.5rem;
+}
+
+.check-title {
+  font-weight: 600;
+}
+
+/* Text from the app */
+
+.output {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--raised);
+  font: 0.8438rem / 1.55 var(--code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.output-long {
+  max-height: 34rem;
+  overflow: auto;
+}
+
+.failure .output-long {
+  max-height: 14rem;
+}
+
+.empty {
+  padding-block: 0.25rem;
+  color: var(--muted);
+}
+
+.failure {
+  margin-top: 1.25rem;
+}
+
+.failure h3 {
+  margin-bottom: 0.375rem;
+  color: var(--bad);
+}
+
+/* Picking runs */
+
+.runs ul {
+  margin-top: 0.375rem;
+  border-top: 1px solid var(--rule);
+}
+
+.runs a {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.375rem;
+  padding: 0.3125rem 0.625rem;
+  border-bottom: 1px solid var(--rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.runs a:hover {
+  background: var(--raised);
+}
+
+.runs a[aria-current] {
+  font-weight: 680;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.runs a[aria-current] .muted {
+  font-weight: 400;
+}
+
+.runs a > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.run-time {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Steps side by side */
+
+.step-pairs {
+  margin-top: 0.75rem;
+}
+
+.step-pair {
+  border-top: 1px solid var(--rule);
+}
+
+li:last-child > .step-pair {
+  border-bottom: 1px solid var(--rule);
+}
+
+summary {
+  cursor: pointer;
+}
+
+.step-pair > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.625rem 0.75rem 0.625rem 0.25rem;
+  list-style: none;
+}
+
+.step-pair > summary::-webkit-details-marker {
+  display: none;
+}
+
+.step-pair > summary::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.25rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+
+.step-pair[open] > summary::before {
+  transform: translateY(-0.125rem) rotate(45deg);
+}
+
+.step-pair > summary:hover {
+  background: var(--raised);
+}
+
+.step-pair h3 {
+  font-family: var(--code);
+}
+
+.step-pair-failed > summary,
+.step-pair-failed > summary:hover {
+  background: var(--bad-soft);
+  box-shadow: inset 0 0.1875rem 0 var(--bad);
+}
+
+.step-pair-differs > summary {
+  background: var(--raised);
+  box-shadow: inset 0 0.1875rem 0 var(--rule-strong);
+}
+
+.focus-word {
+  font-size: 0.9375rem;
+  font-weight: 680;
+}
+
+.step-pair-failed .focus-word {
+  color: var(--bad);
+}
+
+.side-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  margin-left: auto;
+  font-size: 0.9375rem;
+}
+
+.step-pair-failed .side-marks .muted {
+  color: var(--ink);
+}
+
+.side-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.step-pair-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 0 1.5rem;
+}
+
+.checks li {
+  display: flex;
+  gap: 0.5rem;
+  padding-block: 0.1875rem;
+}
+
+.checks .sign {
+  margin-top: 0.3125rem;
+}
+
+.checks span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.check-failed .check-name {
+  font-weight: 680;
+}
+
+.check-detail {
+  display: block;
+  color: var(--muted);
+}
+
+.check-failed .check-detail {
+  color: var(--bad);
+}
+
+/* Differences */
+
+.diff-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.5rem;
+}
+
+.line {
+  position: relative;
+  min-width: 0;
+  padding-left: 1.25rem;
+  text-decoration: none;
+}
+
+.line-old {
+  background: var(--bad-soft);
+}
+
+.line-new {
+  background: var(--good-soft);
+}
+
+.line-old::before,
+.line-new::before {
+  position: absolute;
+  left: 0.3125rem;
+  font-weight: 700;
+  speak-as: never;
+}
+
+.line-old::before {
+  content: "\2212";
+  color: var(--bad);
+}
+
+.line-new::before {
+  content: "+";
+  color: var(--good);
+}
+
+.line-none {
+  background: color-mix(in oklab, var(--rule) 40%, transparent);
+}
+
+.line-none::before {
+  content: none;
+}
+
+.line mark {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.line-old mark {
+  text-decoration-color: var(--bad);
+}
+
+.line-new mark {
+  text-decoration-color: var(--good);
+}
+
+.fold {
+  width: 100%;
+  margin-block: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-block: 1px solid var(--rule);
+  background: var(--page);
+  color: var(--link);
+  font: 0.875rem / 1.5 var(--text);
+  text-align: left;
+}
+
+.fold:hover {
+  background: var(--sunken);
+}
+
+/* Calls */
+
+.calls {
+  margin-top: 0.375rem;
+  border-top: 1px solid var(--rule);
+}
+
+.calls li {
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.calls summary {
+  list-style-position: outside;
+  margin-left: 1rem;
+}
+
+.calls li > p {
+  margin-left: 1rem;
+}
+
+.call-body {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.5rem 0 0.5rem 1rem;
+}
+
+.call-body .output-long {
+  max-height: 20rem;
+}
+
+@media (max-width: 45rem) {
+  .side-marks {
+    width: 100%;
+    margin-left: 1.75rem;
+  }
+
+  .diff-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .line-copy,
+  .line-none {
+    display: none;
+  }
+}
