@@ -1,6 +1,6 @@
 """Every kind of check. Importing this package registers them all."""
 
-from regressa.checks import text  # noqa: F401  (registers its kinds)
+from regressa.checks import command, items, judge, python, schema, text, tools  # noqa: F401  (registers the kinds)
 from regressa.checks.base import (
     KINDS,
     CheckContext,

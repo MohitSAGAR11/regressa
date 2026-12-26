@@ -7,6 +7,7 @@ where the second value validates what the user wrote after the colon.
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -61,6 +62,8 @@ class CheckContext:
     workspace: Path | None
     """The trial's own copy, as the app left it. None when re-scoring a stored run."""
     judge: Judge | None
+    python: str = sys.executable
+    """For `{python}` in a check's command."""
 
     @property
     def text(self) -> str:
