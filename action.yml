@@ -1,0 +1,65 @@
+name: Regressa
+description: Find out if a pull request makes your AI app worse, and which step broke.
+branding: { icon: activity, color: orange }
+
+inputs:
+  against:
+    description: Version to compare with. The pull request's base branch by default.
+    default: ""
+  config:
+    description: Config file, or the folder that holds it.
+    default: "."
+  args:
+    description: More options for `regressa compare`, such as `--tag smoke --trials 2`.
+    default: ""
+  replay:
+    description: "`auto` uses recordings only when the pull request comes from a fork, which gets no secrets."
+    default: auto
+  version:
+    description: Regressa version to install, such as `==0.1.0`. This action's own code by default.
+    default: ""
+
+outputs:
+  verdict:
+    description: "`pass`, `fail`, `invalid` or `error`."
+    value: ${{ steps.compare.outputs.verdict }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v5
+      with: { python-version: "3.13" }
+
+    - id: compare
+      shell: bash
+      # Inputs go through variables: pasted into the script they could run as code.
+      env:
+        AGAINST: ${{ inputs.against || github.base_ref || github.event.repository.default_branch }}
+        CONFIG: ${{ inputs.config }}
+        ARGS: ${{ inputs.args }}
+        REPLAY: ${{ inputs.replay }}
+        VERSION: ${{ inputs.version }}
+        ACTION_PATH: ${{ github.action_path }}
+        FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      run: |
+        git fetch --quiet --depth=1 origin "$AGAINST"
+        base=$(git rev-parse FETCH_HEAD)
+        if [ -n "$VERSION" ]; then package="regressa$VERSION"; else package="$ACTION_PATH"; fi
+        read -r -a extra <<< "$ARGS"
+        if [ "$REPLAY" = "true" ] || { [ "$REPLAY" = "auto" ] && [ "$FROM_FORK" = "true" ]; }; then
+          extra+=(--replay)
+        fi
+        code=0
+        uvx --from "$package" regressa compare "$base" --config "$CONFIG" --setup \
+          --summary "$RUNNER_TEMP/regressa.md" --html "$RUNNER_TEMP/regressa.html" "${extra[@]}" || code=$?
+        if [ -f "$RUNNER_TEMP/regressa.md" ]; then cat "$RUNNER_TEMP/regressa.md" >> "$GITHUB_STEP_SUMMARY"; fi
+        case $code in 0) verdict=pass ;; 1) verdict=fail ;; 2) verdict=invalid ;; *) verdict=error ;; esac
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        exit $code
+
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: regressa-report
+        path: ${{ runner.temp }}/regressa.html
+        if-no-files-found: ignore
