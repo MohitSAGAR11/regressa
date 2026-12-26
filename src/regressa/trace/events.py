@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -77,14 +77,15 @@ _APP_EVENTS: tuple[type[Frozen], ...] = (StepEvent, ToolEvent, UsageEvent, Error
 EVENTS: TypeAdapter[tuple[Event, ...]] = TypeAdapter(tuple[Event, ...])
 
 
-def parse_line(line: str) -> Event:
-    """One line from an app. Raises ValueError with a message meant for its author."""
+def parse_line(line: str, clean: Callable[[str], str] = str) -> Event:
+    """One line from an app. Raises ValueError with a message meant for its author, quoting
+    the line's start after `clean` took the secrets out."""
     try:
         raw: Any = json.loads(line)
     except json.JSONDecodeError as err:
-        raise ValueError(f"trace line is not JSON: {line[:80]!r}") from err
+        raise ValueError(f"trace line is not JSON: {clean(line)[:80]!r}") from err
     if not isinstance(raw, dict):
-        raise ValueError(f"trace line is not an object: {line[:80]!r}")
+        raise ValueError(f"trace line is not an object: {clean(line)[:80]!r}")
     for model in _APP_EVENTS:
         kind = model.model_fields["kind"].default
         if kind in raw:
@@ -92,18 +93,20 @@ def parse_line(line: str) -> Event:
                 return model.model_validate(raw)  # type: ignore[return-value]
             except ValidationError as err:
                 raise ValueError(f"bad `{kind}` trace line: {err.errors()[0]['msg']}") from err
-    raise ValueError(f"trace line needs one of step, tool, usage, error: {line[:80]!r}")
+    raise ValueError(f"trace line needs one of step, tool, usage, error: {clean(line)[:80]!r}")
 
 
-def read_trace(path: Path) -> tuple[Event, ...]:
+def read_trace(path: Path, clean: Callable[[str], str] = str) -> tuple[Event, ...]:
     """All events an app wrote. A missing file means it reported nothing."""
     if not path.exists():
         return ()
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    # Not `splitlines`, which also splits at characters that JSON may contain, such as U+2028.
+    text = path.read_bytes().decode("utf-8", errors="replace")
+    lines = [line.removesuffix("\r") for line in text.split("\n")]
     too_long = next((line for line in lines if len(line) > MAX_LINE_BYTES), None)
     if too_long is not None:
         raise ValueError(f"trace line is over {MAX_LINE_BYTES} characters")
-    return tuple(parse_line(line) for line in lines if line.strip())
+    return tuple(parse_line(line, clean) for line in lines if line.strip())
 
 
 def total_usage(events: Iterable[Event]) -> Usage:
