@@ -91,7 +91,7 @@ class Analysis(Frozen):
     metrics: dict[str, Change]
     """Everything measured but not used to decide: precision, recall, f1, seconds, usd, input_tokens..."""
     errored: dict[str, float]
-    """Share of trials per side that could not be used."""
+    """Share of the planned trials per side that could not be used, or never ran."""
     verdict: Verdict
 
 

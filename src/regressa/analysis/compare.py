@@ -9,7 +9,7 @@ from regressa.analysis.models import Analysis, CaseChange, CaseOutcome, Change
 from regressa.analysis.power import CaseDesign, smallest_detectable_drop
 from regressa.analysis.scores import measure_all
 from regressa.gate.decision import decide
-from regressa.records import Run, Side, Trial
+from regressa.records import Run, Side
 
 
 def analyse(run: Run) -> Analysis:
@@ -18,9 +18,7 @@ def analyse(run: Run) -> Analysis:
     score = changes.get(run.config.score, Change())
     cases = _case_changes(run)
     steps = step_changes(run)
-    errored: dict[str, float] = {
-        version.side: _unusable_share(run.side(version.side)) for version in run.versions
-    }
+    errored: dict[str, float] = {version.side: _unusable_share(run, version.side) for version in run.versions}
     return Analysis(
         score_name=run.config.score,
         score=score,
@@ -30,7 +28,14 @@ def analyse(run: Run) -> Analysis:
         blame=find_blame(run, steps, score),
         metrics={name: change for name, change in changes.items() if name != run.config.score},
         errored=errored,
-        verdict=decide(score=score, cases=cases, errored=errored, config=run.config, compares=run.compares),
+        verdict=decide(
+            score=score,
+            cases=cases,
+            errored=errored,
+            silent=_silent(run),
+            config=run.config,
+            compares=run.compares,
+        ),
     )
 
 
@@ -66,8 +71,20 @@ def _outcome(base: Sequence[bool], candidate: Sequence[bool]) -> CaseOutcome:
     return "gained" if moved > 0 else "lost"
 
 
-def _unusable_share(trials: Sequence[Trial]) -> float:
-    return sum(not trial.usable for trial in trials) / len(trials) if trials else 0.0
+def _unusable_share(run: Run, side: Side) -> float:
+    planned = len(run.cases) * run.config.trials
+    usable = sum(trial.usable for trial in run.side(side))
+    return max(0.0, 1 - usable / planned) if planned else 0.0
+
+
+def _silent(run: Run) -> dict[Side, str]:
+    """Versions that crashed or timed out in every single run, with an example of why."""
+    found: dict[Side, str] = {}
+    for version in run.versions:
+        trials = [trial for trial in run.side(version.side) if trial.status != "errored"]
+        if trials and all(trial.status == "failed" for trial in trials):
+            found[version.side] = trials[0].error or "it gave no reason"
+    return found
 
 
 def _detectable(run: Run, cases: Sequence[CaseChange]) -> float | None:

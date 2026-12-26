@@ -530,6 +530,14 @@ def test_replay_repeats_a_run_exactly(setup: Setup) -> None:
     assert not api.seen
 
 
+def test_after_a_merge_the_new_versions_recordings_serve_the_old_one(setup: Setup) -> None:
+    with setup.start() as recorder:
+        run(recorder, trial(side="candidate"), App.post)
+    with setup.start(mode="replay") as recorder:
+        answer, traffic = run(recorder, trial(side="base"), App.post)
+    assert answer.status_code == 200 and traffic.outage is None
+
+
 @pytest.mark.parametrize("mode", ["replay", "auto"])
 def test_a_missing_recording_is_an_outage_that_says_why(setup: Setup, mode: str) -> None:
     api = FakeApi()

@@ -109,7 +109,7 @@ def test_an_empty_run_is_invalid() -> None:
     run = make_run(same(2, ["ok"]), same(2, ["ok"]), steps=RAG).model_copy(update={"trials": ()})
     found = analyse(run)
     assert found.verdict.result == "INVALID"
-    assert found.errored == {"base": 0, "candidate": 0}
+    assert found.errored == {"base": 1, "candidate": 1}
     assert found.score.difference is None and found.smallest_detectable_drop is None
     single = analyse(run.model_copy(update={"versions": run.versions[1:]}))
     assert single.verdict.result == "INVALID"

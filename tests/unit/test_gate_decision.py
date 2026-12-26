@@ -5,8 +5,9 @@ from collections.abc import Mapping
 import pytest
 
 from regressa.analysis.models import CaseChange, Change, Interval, Verdict
-from regressa.config.models import AppConfig, Config
+from regressa.config.models import AppConfig, Config, RecordConfig
 from regressa.gate.decision import decide, points
+from regressa.records import Side
 
 CLEAN = {"base": 0.0, "candidate": 0.0}
 
@@ -44,9 +45,45 @@ def verdict(
     compares: bool = True,
     trials: int = 3,
     allowed: float = 0,
+    silent: Mapping[Side, str] | None = None,
+    record: RecordConfig | None = None,
 ) -> Verdict:
-    config = Config(app=AppConfig(run="x"), trials=trials, allowed_drop=allowed)
-    return decide(score=score, cases=cases, errored=errored, config=config, compares=compares)
+    config = Config(app=AppConfig(run="x"), trials=trials, allowed_drop=allowed, record=record)
+    return decide(
+        score=score, cases=cases, errored=errored, silent=silent or {}, config=config, compares=compares
+    )
+
+
+def test_two_versions_that_only_crash_are_not_equally_good() -> None:
+    why = "exit code 1: Traceback\n  File x\nRuntimeError: no API key"
+    found = verdict(change(0, -0.05, 0.05), silent={"base": why, "candidate": why})
+    assert (found.result, found.exit_code) == ("INVALID", 2)
+    assert found.reasons[0] == (
+        "The old version never gave an answer: exit code 1: Traceback RuntimeError: no API key"
+    )
+
+
+def test_an_old_version_that_only_crashes_proves_no_improvement() -> None:
+    assert verdict(change(1, 0.8, 1), silent={"base": "no such file"}).result == "INVALID"
+
+
+def test_a_new_version_that_only_crashes_is_worse_and_says_why() -> None:
+    found = verdict(FELL, silent={"candidate": "KeyError: 'question'"})
+    assert found.result == "FAIL"
+    assert "The new version never gave an answer: KeyError: 'question'" in found.reasons
+
+
+def test_a_replay_with_a_missing_recording_proves_nothing() -> None:
+    replay = RecordConfig(mode="replay")
+    found = verdict(errored={"base": 0.0, "candidate": 0.02}, record=replay)
+    assert found.result == "INVALID" and "run live and commit the new ones" in found.reasons[0]
+    assert verdict(record=replay).result == "PASS"
+
+
+def test_a_must_pass_case_that_never_ran_is_not_a_pass() -> None:
+    cases = (case(now=(0, 0)), *(case(name=f"c{i}", must=False) for i in range(20)))
+    found = verdict(cases=cases, errored={"base": 0.0, "candidate": 0.05})
+    assert found.result == "INVALID" and "`vital`" in found.reasons[0]
 
 
 @pytest.mark.parametrize(
@@ -101,7 +138,7 @@ def test_reasons_have_numbers_in_points() -> None:
         ((1, 1), (0, 1), 1, "FAIL"),
         ((1, 2), (0, 3), 3, "PASS"),
         ((3, 3), (1, 3), 3, "PASS"),
-        ((0, 0), (0, 3), 3, "PASS"),
+        ((0, 0), (0, 3), 3, "INVALID"),
     ],
 )
 def test_a_must_pass_case_that_broke(
@@ -129,7 +166,8 @@ def test_too_many_outages_make_a_run_invalid() -> None:
     found = verdict(errored={"base": 0.0, "candidate": 0.25})
     assert (found.result, found.exit_code) == ("INVALID", 2)
     assert found.reasons == (
-        "25% of the new version's runs hit an outage or a check that could not run; at most 10% may.",
+        "25% of the new version's runs could not be used (an outage, a check that could not run, "
+        "or an early stop); at most 10% may.",
     )
     assert verdict(change(-0.05, -0.1, 0.1), errored={"base": 0.5, "candidate": 0}).result == "INVALID"
 
@@ -155,7 +193,11 @@ def test_a_score_that_could_not_be_measured_is_invalid() -> None:
 
 
 def test_a_run_that_stopped_early_is_invalid() -> None:
-    cases = (*(case(name=f"c{n}") for n in range(8)), case(now=(0, 0)), case((0, 0), (0, 0)))
+    cases = (
+        *(case(name=f"c{n}") for n in range(8)),
+        case(now=(0, 0), must=False),
+        case((0, 0), (0, 0), must=False),
+    )
     found = verdict(cases=cases)
     assert found.result == "INVALID"
     assert found.reasons == ("2 of 10 cases have no usable run of both versions; at most 10% may.",)

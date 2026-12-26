@@ -7,7 +7,8 @@ A trial is unusable when a service was down, not when an answer was wrong, and
 the comparison only uses cases both versions could be scored on. What remains
 is less evidence, which makes the interval wider; if it still shows a drop, the
 drop is real and says so. INVALID comes before WARN and PASS because "nothing
-found" means little when much of the run is missing.
+found" means little when much of the run is missing. The same goes for a version
+that crashed every time: two broken setups score the same, and that is no PASS.
 
 Only one score decides. Testing every metric would raise the number of false
 failures with each metric added.
@@ -19,9 +20,11 @@ from collections.abc import Mapping, Sequence
 
 from regressa.analysis.models import CaseChange, Change, Verdict, VerdictName
 from regressa.config.models import Config, ScoreName
+from regressa.records import Side
 
 MAX_UNUSABLE = 0.1
 MAX_LISTED = 5
+MAX_ERROR = 300
 _TOLERANCE = 1e-9
 _EXIT_CODES: Mapping[VerdictName, int] = {"PASS": 0, "WARN": 0, "FAIL": 1, "INVALID": 2}
 
@@ -31,7 +34,7 @@ SCORE_LABELS: Mapping[ScoreName, str] = {
     "precision": "precision",
     "recall": "recall",
 }
-SIDE_LABELS = {"base": "old version", "candidate": "new version"}
+SIDE_LABELS: Mapping[str, str] = {"base": "old version", "candidate": "new version"}
 
 
 def decide(
@@ -39,14 +42,19 @@ def decide(
     score: Change,
     cases: Sequence[CaseChange],
     errored: Mapping[str, float],
+    silent: Mapping[Side, str],
     config: Config,
     compares: bool,
 ) -> Verdict:
-    """`errored` is the share of unusable trials per side; `compares` is False for a single version."""
+    """`errored` is the share of unusable trials per side, `silent` the sides that never gave an
+    answer, with an example of why. `compares` is False for a single version."""
     allowed = config.allowed_drop / 100
     fell = fell_too_far(score, allowed)
     broken = _broken_must_pass(cases, config.trials, compares)
-    missing = _missing(score, cases, errored, config.score, compares)
+    missing = (
+        *(f"The {SIDE_LABELS[side]} never gave an answer: {_shorten(why)}" for side, why in silent.items()),
+        *_missing(score, cases, errored, config, compares),
+    )
     sentence = describe(score, allowed, SCORE_LABELS[config.score])
     if fell or broken:
         return _verdict("FAIL", (*((sentence,) if fell else ()), *broken, *missing))
@@ -127,8 +135,15 @@ def _broken_must_pass(cases: Sequence[CaseChange], trials: int, compares: bool) 
     return (*broken[:MAX_LISTED], f"{rest} more must-pass {'case' if rest == 1 else 'cases'} broke too.")
 
 
+def _shorten(why: str) -> str:
+    """The last line of a crash says what went wrong."""
+    lines = [line.strip() for line in why.splitlines() if line.strip()] or ["it gave no reason"]
+    said = lines[0] if len(lines) == 1 else f"{lines[0]} {lines[-1]}"
+    return said if len(said) <= MAX_ERROR else f"{said[: MAX_ERROR - 3]}..."
+
+
 def _missing(
-    score: Change, cases: Sequence[CaseChange], errored: Mapping[str, float], name: ScoreName, compares: bool
+    score: Change, cases: Sequence[CaseChange], errored: Mapping[str, float], config: Config, compares: bool
 ) -> tuple[str, ...]:
     """Why too little is known to say that nothing got worse."""
     needed = "a usable run of both versions" if compares else "a usable run"
@@ -137,16 +152,27 @@ def _missing(
     if len(absent) == len(cases):
         return (f"No case has {needed}, so there is nothing to {purpose}.",)
     if (score.difference if compares else score.candidate) is None:
-        label = SCORE_LABELS[name]
+        label = SCORE_LABELS[config.score]
         return (f"The {label} could not be worked out for any case, so there is nothing to {purpose}.",)
-    outages = tuple(
-        f"{100 * share:.0f}% of the {SIDE_LABELS[side]}'s runs hit an outage or a check that could not run; "
-        f"at most {100 * MAX_UNUSABLE:.0f}% may."
-        for side, share in errored.items()
-        if share > MAX_UNUSABLE + _TOLERANCE
+    # A prompt that changed has no recording. Leaving it out would leave out the change itself.
+    replays = config.record is not None and config.record.mode == "replay"
+    most = 0.0 if replays else MAX_UNUSABLE
+    limit = (
+        "a replay needs a recording for each, so run live and commit the new ones"
+        if replays
+        else f"at most {most:.0%} may"
     )
-    if outages:
-        return outages
+    unusable = tuple(
+        f"{share:.0%} of the {SIDE_LABELS[side]}'s runs could not be used (an outage, a check that could "
+        f"not run, or an early stop); {limit}."
+        for side, share in errored.items()
+        if share > most + _TOLERANCE
+    )
+    if unusable:
+        return unusable
+    vital = [f"`{case.case_id}`" for case in absent if case.must_pass]
+    if vital:
+        return (f"Must-pass {', '.join(vital[:MAX_LISTED])} has no {needed.removeprefix('a ')}.",)
     if len(absent) > MAX_UNUSABLE * len(cases):
         needed = needed.removeprefix("a ")
         return (

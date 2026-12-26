@@ -49,6 +49,8 @@ def make_run(
     sides: tuple[tuple[Side, Words], ...] = (("candidate", candidate),)
     if base is not None:
         sides = (("base", base), *sides)
+    planned = max((len(row) for _, words in sides for row in words.values()), default=1)
+    config = {"trials": max(planned, 1), **config}
     ids = dict.fromkeys(case_id for _, words in sides for case_id in words)
     checks = tuple(CheckSpec(kind="contains", arg="x", at=step) for step in steps)
     labels = {"base": "main", "candidate": "working copy"}

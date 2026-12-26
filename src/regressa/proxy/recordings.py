@@ -89,7 +89,15 @@ class RecordingFolder:
         self._root = root
 
     def load(self, slot: Slot, request: ApiRequest) -> Recording | None:
-        path = self._path(slot, request)
+        """The side's own answer, or else the other side's: once a change is merged, what was
+        recorded for the new version is the old version of the next comparison."""
+        other: Side = "candidate" if slot.side == "base" else "base"
+        return self._read(self._path(slot, request)) or self._read(
+            self._path(slot.model_copy(update={"side": other}), request)
+        )
+
+    @staticmethod
+    def _read(path: Path) -> Recording | None:
         try:
             return Recording.model_validate_json(path.read_bytes())
         except FileNotFoundError:

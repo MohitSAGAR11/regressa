@@ -82,10 +82,22 @@ def _facts(
         ("Gained", _names(analysis, "gained", quote)),
         ("Cost", _cost(analysis.metrics.get("usd"), "$", "", 2)),
         ("Time", _cost(analysis.metrics.get("seconds"), "", " s", 1)),
+        ("Left out", _left_out(run)),
         ("Limits", _detectable(analysis, run)),
         ("Compared" if run.compares else "Tested", _versions(run, quote)),
     ]
     return [(name, text) for name, text in facts if text]
+
+
+def _left_out(run: Run) -> str:
+    """Said even when it is little enough for a verdict, so that a PASS never hides it."""
+    planned = len(run.versions) * len(run.cases) * run.config.trials
+    unusable = planned - sum(trial.usable for trial in run.trials)
+    if unusable <= 0:
+        return ""
+    why = next((trial.error for trial in run.trials if not trial.usable and trial.error), None)
+    example = f", such as: {_cut(why)}" if why else ""
+    return f"{unusable} of {planned} runs could not be used{example}"
 
 
 def _example(analysis: Analysis, quote: Quote) -> str:
