@@ -42,6 +42,8 @@ Measured on simulated apps, where the truth is known: 2,000 simulated comparison
 | 20 | 2.1% | 1.7% | 0.7% |
 | 50 | 2.0% | 1.2% | 1.1% |
 
+When a change helps as many cases as it hurts, the average stays the same, and it says FAIL in at most 3.5% of comparisons.
+
 **The pass rate drops 30 points, with 30 cases. How often does it say FAIL?** The aim is over 90%.
 
 | How it breaks | Pass rate 50% | 80% | 95% |
@@ -69,4 +71,4 @@ Run `uv run python tests/unit/test_analysis_simulation.py` to get these tables a
 - **One verdict per run and step.** If a case has two planted bugs and the first step misses one, a later step that loses the other is not counted. Small cases that test one thing find more.
 - **Flaky `must_pass` cases cause false alarms.** An unchanged case that passes only half the time still triggers one in about 1 of 16 comparisons. Use `must_pass` only for cases that always pass.
 - **Your cases decide what counts as quality.** A drop on something no case covers is not seen.
-- **Intervals are approximate with few cases.** In the worst simulated pattern, 8 cases where a rare kind breaks, the 95% interval held the true change 78% of the time.
+- **Intervals are approximate.** In these simulations the 95% interval held the true change 90% to 97% of the time, least often with 5 cases. If only a rare kind of case breaks, a small set may not contain one at all.
