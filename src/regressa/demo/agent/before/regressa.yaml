@@ -1,0 +1,5 @@
+app:
+  run: "{python} agent.py"
+steps: [act, answer]
+cases: cases.yaml
+trials: 3

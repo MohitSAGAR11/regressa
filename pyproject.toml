@@ -41,6 +41,7 @@ dev = [
   "mypy>=1.13",
   "pytest>=8.3",
   "pytest-cov>=6.0",
+  "pytest-xdist>=3.9.0",
   "ruff>=0.8",
   "types-jsonschema",
   "types-psutil",
@@ -62,13 +63,19 @@ branch = true
 [tool.ruff]
 line-length = 110
 target-version = "py312"
+# Demo apps stand in for a user's own code, in a user's own style.
+extend-exclude = ["src/regressa/demo/*/"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PTH", "C4", "PL"]
 ignore = ["PLR0913", "PLR2004", "PLC0415"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/regressa/cli.py" = ["PLR0917"]  # Typer turns each parameter into a command-line option.
 
 [tool.mypy]
 strict = true
 packages = ["regressa"]
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
+exclude = ["src/regressa/demo/[a-z]+/"]

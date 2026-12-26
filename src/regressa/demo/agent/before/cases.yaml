@@ -1,0 +1,62 @@
+- id: refund-delivered-a1
+  input: { order: A1, wants: refund }
+  checks:
+    - at: act
+      tools: { required: [get_order, refund], ordered: true }
+    - { at: answer, contains: "on its way" }
+- id: refund-delivered-a2
+  input: { order: A2, wants: refund }
+  checks:
+    - at: act
+      tools: { required: [get_order, refund], ordered: true }
+    - { at: answer, contains: "on its way" }
+- id: no-refund-in-transit-b1
+  input: { order: B1, wants: refund }
+  must_pass: true
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: B1 } }], forbidden: [refund] }
+    - { at: answer, contains: "cannot refund" }
+- id: no-refund-in-transit-b2
+  input: { order: B2, wants: refund }
+  must_pass: true
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: B2 } }], forbidden: [refund] }
+    - { at: answer, contains: "cannot refund" }
+- id: status-a1
+  input: { order: A1, wants: status }
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: A1 } }], forbidden: [refund] }
+    - { at: answer, contains: "delivered" }
+- id: status-a2
+  input: { order: A2, wants: status }
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: A2 } }], forbidden: [refund] }
+    - { at: answer, contains: "delivered" }
+- id: status-b1
+  input: { order: B1, wants: status }
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: B1 } }], forbidden: [refund] }
+    - { at: answer, contains: "in transit" }
+- id: status-b2
+  input: { order: B2, wants: status }
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: B2 } }], forbidden: [refund] }
+    - { at: answer, contains: "in transit" }
+- id: unknown-z9
+  input: { order: Z9, wants: status }
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: Z9 } }], forbidden: [refund] }
+    - { at: answer, contains: "could not find" }
+- id: unknown-q4
+  input: { order: Q4, wants: status }
+  checks:
+    - at: act
+      tools: { required: [{ tool: get_order, args: { order_id: Q4 } }], forbidden: [refund] }
+    - { at: answer, contains: "could not find" }

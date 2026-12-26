@@ -1,0 +1,72 @@
+- id: refund-plain
+  input: { message: "I want a refund for order 48213." }
+  checks:
+    - { at: extract, path: order, equals: "48213" }
+    - { at: classify, equals: refund }
+    - { at: reply, contains: ["48213", refund] }
+- id: refund-hash
+  input: { message: "Please give my money back, order #9921" }
+  checks:
+    - { at: extract, path: order, equals: "9921" }
+    - { at: classify, equals: refund }
+    - { at: reply, contains: ["9921", refund] }
+- id: charged-twice
+  input: { message: "I was charged twice for order 771200" }
+  checks:
+    - { at: extract, path: order, equals: "771200" }
+    - { at: classify, equals: refund }
+    - { at: reply, contains: ["771200", refund] }
+- id: late
+  input: { message: "My parcel is late. Order 55102." }
+  checks:
+    - { at: extract, path: order, equals: "55102" }
+    - { at: classify, equals: delivery }
+    - { at: reply, contains: ["55102", delivery] }
+- id: where
+  input: { message: "Where is order #60017?" }
+  checks:
+    - { at: extract, path: order, equals: "60017" }
+    - { at: classify, equals: delivery }
+    - { at: reply, contains: ["60017", delivery] }
+- id: tracking
+  input: { message: "The tracking page is empty for order 31415" }
+  checks:
+    - { at: extract, path: order, equals: "31415" }
+    - { at: classify, equals: delivery }
+    - { at: reply, contains: ["31415", delivery] }
+- id: arrive
+  input: { message: "When will order 2718 arrive?" }
+  checks:
+    - { at: extract, path: order, equals: "2718" }
+    - { at: classify, equals: delivery }
+    - { at: reply, contains: ["2718", delivery] }
+- id: broken
+  input: { message: "The heel is broken, order #8080" }
+  checks:
+    - { at: extract, path: order, equals: "8080" }
+    - { at: classify, equals: damage }
+    - { at: reply, contains: ["8080", damage] }
+- id: torn
+  input: { message: "Order 123456 came with a torn box" }
+  checks:
+    - { at: extract, path: order, equals: "123456" }
+    - { at: classify, equals: damage }
+    - { at: reply, contains: ["123456", damage] }
+- id: damaged
+  input: { message: "Damaged shoes in order 40404" }
+  checks:
+    - { at: extract, path: order, equals: "40404" }
+    - { at: classify, equals: damage }
+    - { at: reply, contains: ["40404", damage] }
+- id: capitals
+  input: { message: "ORDER #7007 IS LATE" }
+  checks:
+    - { at: extract, path: order, equals: "7007" }
+    - { at: classify, equals: delivery }
+    - { at: reply, contains: ["7007", delivery] }
+- id: long-text
+  input: { message: "Hi team, hope you are well. I moved house last week and order 90210 never came, where is it?" }
+  checks:
+    - { at: extract, path: order, equals: "90210" }
+    - { at: classify, equals: delivery }
+    - { at: reply, contains: ["90210", delivery] }

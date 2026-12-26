@@ -22,7 +22,7 @@ app:
   url: http://localhost:{port}/ask
 ```
 
-Regressa starts one server per version on a free port, then sends each case as a POST with a JSON body. Leave out `start` if something else runs the server. Status 429, 502, 503 and 504 count as an outage.
+Regressa starts one server per version on a free port, then sends each case as a POST with a JSON body. Leave out `start` if something else runs the server: `regressa run` can then test it, but there is only one version of it, so `compare` and `record:` need `start`. Status 429, 502, 503 and 504 count as an outage.
 
 ## A Python function
 
@@ -34,6 +34,17 @@ app:
 
 It is called with the case input and returns text or JSON data. It can be `async`.
 
+## Variables
+
+`env` passes variables on from your shell. Regressa treats their values as secret and blanks them out in everything it stores, so use `set` for ordinary values such as a model's name:
+
+```yaml
+app:
+  run: python app.py
+  env: [OPENROUTER_API_KEY]
+  set: { MODEL: some-provider/some-model }
+```
+
 ## Placeholders
 
 | In a command | Becomes |
@@ -43,7 +54,19 @@ It is called with the case input and returns text or JSON data. It can be `async
 | `{project}` | The folder of `regressa.yaml` in your current checkout, for both versions |
 | `{python}` | `app.python`, or the Python that runs Regressa |
 
-Use `{project}` for a script that must be the same for both versions, such as an adapter that the old commit does not have.
+Use `{project}` for a script that must be the same for both versions, such as an adapter that the old commit does not have. Keep such a script in a folder of its own, like `evals/`, and let it load the app from the working folder. Python and Node look beside a script first, so an adapter next to the app's code would load today's code for both versions.
+
+## Python packages
+
+Regressa puts the version's folder and its `src` first on `PYTHONPATH`, so an editable install of your package does not hide the old code. In a repository with several packages, add the others yourself:
+
+```yaml
+app:
+  function: shop.main:ask
+  set: { PYTHONPATH: packages/shop/src }
+```
+
+A `function` that still loads code from your current checkout stops the run with an error. A command cannot be checked that way, so if both versions score exactly the same, make sure that it really ran the old code.
 
 ## Reporting steps
 
@@ -112,7 +135,7 @@ limits: { max_requests: 500, max_usd: 1 }
 
 You get the tokens, cost and tool calls of every run without changing the app, and hard limits on spending. The judge's own calls have a separate limit of the same number.
 
-Answers are saved in `regressa-recordings/`. Commit that folder, and `--replay` repeats a run for free with no key. A changed prompt has no recording, so it needs a live run. The key and the values of `app.env` are removed, but recordings contain your prompts and the model's answers, so read them before you publish them.
+Answers are saved in `regressa-recordings/`. Commit that folder, and `--replay` repeats a run for free with no key. A changed prompt has no recording, so it needs a live run, and a replay without it is INVALID. The key and the values of `app.env` are removed, but recordings contain your prompts and the model's answers, so read them before you publish them.
 
 ## Docker
 
@@ -121,4 +144,4 @@ app: { run: python agent.py }
 docker: { image: "python:3.13-slim", memory_mb: 512, cpus: 1, network: false }
 ```
 
-Runs each trial in a new container, as a user without special rights, with limits on memory, CPU, processes and time. Use it for agents that run code they wrote. `network: false` also cuts off the model, so it only suits apps that work offline. Recording from inside a container needs Docker Desktop for now.
+Runs each trial in a new container, as a user without special rights, with limits on memory, CPU, processes and time. Use it for agents that run code they wrote. The version's files are copied in, except `.git` and `.env` files, and `app.setup` runs outside the container. `network: false` also cuts off the model, so it only suits apps that work offline. Recording from inside a container needs Docker Desktop for now.

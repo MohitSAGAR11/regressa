@@ -82,9 +82,9 @@ It shows where quality dropped, not why. If no step clearly fell, it says so.
 | **FAIL** | The whole 95% interval of the change is below `-allowed_drop`, or a `must_pass` case that used to pass now fails every time | 1 |
 | **WARN** | The score fell, but that could be chance | 0 |
 | **PASS** | Anything else | 0 |
-| **INVALID** | Too many runs hit an outage to tell | 2 |
+| **INVALID** | Too little of it worked to tell: over 10% of the runs were lost to outages, or the app only crashed | 2 |
 
-One score decides. The report also gives the smallest drop your cases could have caught, because "no drop found" on ten cases does not mean there is none.
+Exit code 3 means that something is set up wrong. One score decides. The report also gives the smallest drop your cases could have caught, because "no drop found" on ten cases does not mean there is none.
 
 ## In pull requests
 

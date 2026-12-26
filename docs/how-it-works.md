@@ -2,12 +2,17 @@
 
 ## A run
 
-1. Each version is checked out into its own folder with `git worktree`, so your working copy is never touched. `app.setup` runs once per version and is reused for the same commit.
+1. Each version is checked out into its own folder with `git worktree`, so your working copy is never touched. The folder is in your user cache and not inside the project, where an old version could find the packages of the new one. `app.setup` runs once per version and is reused for the same commit. `regressa clean` deletes these folders, and `$REGRESSA_CACHE` moves them.
 2. Cases and checks always come from your current checkout. Both versions are marked by the same rules.
 3. Old and new runs take turns. If the model API slows down halfway, it hits both.
 4. Every result is saved as it arrives, in SQLite under `.regressa/`. A stopped run continues with `--resume`. It stops by itself at a limit, or when 8 runs in a row hit an outage, such as a wrong key.
 
-A rate limit is not a wrong answer. Runs that hit an outage are kept apart from failed ones and left out of the score. If they make up more than 10%, or more than 10% of the cases have no usable run, the verdict is INVALID, unless the rest already shows a clear drop.
+A rate limit is not a wrong answer. Runs that hit an outage are kept apart from failed ones and left out of the score, and the result always says how many. The verdict is INVALID, unless the rest already shows a clear drop, when:
+
+- more than 10% of the planned runs could not be used or never ran
+- more than 10% of the cases, or any `must_pass` case, have no usable run
+- a version crashed every time, because two broken setups would otherwise look equally good
+- a replay misses any recording, because a changed prompt is the very thing it would leave out
 
 ## Did it get worse?
 

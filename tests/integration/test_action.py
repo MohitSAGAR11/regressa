@@ -97,10 +97,17 @@ def test_a_bad_result_fails_the_job_but_still_shows_the_summary(
 
 
 @pytest.mark.parametrize(
-    ("replay", "fork", "expected"),
-    [("auto", "true", True), ("auto", "false", False), ("true", "false", True), ("false", "true", False)],
+    ("replay", "fork", "config", "expected"),
+    [
+        ("auto", "true", "record: {}", True),
+        ("auto", "true", "# record: {}", False),
+        ("auto", "false", "record: {}", False),
+        ("true", "false", "", True),
+        ("false", "true", "record: {}", False),
+    ],
 )
-def test_forks_use_recordings(checkout: Path, replay: str, fork: str, expected: bool) -> None:
+def test_forks_use_recordings(checkout: Path, replay: str, fork: str, config: str, expected: bool) -> None:
+    (checkout / "regressa.yaml").write_text(f"app: {{ run: x }}\n{config}\n", encoding="utf-8")
     _, args, _, _ = act(checkout, REPLAY=replay, FROM_FORK=fork)
     assert ("--replay" in args) == expected
 

@@ -13,7 +13,7 @@ inputs:
     description: More options for `regressa compare`, such as `--tag smoke --trials 2`.
     default: ""
   replay:
-    description: "`auto` uses recordings only when the pull request comes from a fork, which gets no secrets."
+    description: "`auto` uses recordings, if the config has `record:`, when the pull request comes from a fork, which gets no secrets."
     default: auto
   version:
     description: Regressa version to install, such as `==0.1.0`. This action's own code by default.
@@ -46,7 +46,8 @@ runs:
         base=$(git rev-parse FETCH_HEAD)
         if [ -n "$VERSION" ]; then package="regressa$VERSION"; else package="$ACTION_PATH"; fi
         read -r -a extra <<< "$ARGS"
-        if [ "$REPLAY" = "true" ] || { [ "$REPLAY" = "auto" ] && [ "$FROM_FORK" = "true" ]; }; then
+        records() { grep -qs "^record:" "$CONFIG" || grep -qs "^record:" "$CONFIG/regressa.yaml"; }
+        if [ "$REPLAY" = "true" ] || { [ "$REPLAY" = "auto" ] && [ "$FROM_FORK" = "true" ] && records; }; then
           extra+=(--replay)
         fi
         code=0

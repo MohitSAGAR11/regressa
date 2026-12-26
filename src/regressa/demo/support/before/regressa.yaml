@@ -1,0 +1,6 @@
+app:
+  start: node server.js {port}
+  url: http://127.0.0.1:{port}/
+steps: [extract, classify, reply]
+cases: cases.yaml
+trials: 3

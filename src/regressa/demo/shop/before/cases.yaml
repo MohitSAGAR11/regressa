@@ -1,0 +1,90 @@
+- id: return-window
+  input: { question: "How many days do I have to return shoes?" }
+  checks:
+    - { at: retrieve, contains: "within 30 days" }
+    - { at: rerank, contains: "within 30 days" }
+    - { at: answer, contains: "within 30 days" }
+- id: refund-time
+  input: { question: "When will the refund reach my bank account?" }
+  checks:
+    - { at: retrieve, contains: "5 working days" }
+    - { at: rerank, contains: "5 working days" }
+    - { at: answer, contains: "5 working days" }
+- id: express
+  input: { question: "How long does express delivery take?" }
+  checks:
+    - { at: retrieve, contains: "takes 1 day" }
+    - { at: rerank, contains: "takes 1 day" }
+    - { at: answer, contains: "takes 1 day" }
+- id: free-delivery
+  input: { question: "Is delivery free for large orders?" }
+  checks:
+    - { at: retrieve, contains: "over 999 rupees" }
+    - { at: rerank, contains: "over 999 rupees" }
+    - { at: answer, contains: "over 999 rupees" }
+- id: nepal
+  input: { question: "Do you ship to Nepal, and who pays customs fees?" }
+  checks:
+    - { at: retrieve, contains: "paid by the buyer" }
+    - { at: rerank, contains: "paid by the buyer" }
+    - { at: answer, contains: "paid by the buyer" }
+- id: gift-card
+  input: { question: "How long are gift cards valid?" }
+  checks:
+    - { at: retrieve, contains: "12 months" }
+    - { at: rerank, contains: "12 months" }
+    - { at: answer, contains: "12 months" }
+- id: warranty
+  input: { question: "What warranty covers manufacturing defects?" }
+  checks:
+    - { at: retrieve, contains: "6 month warranty" }
+    - { at: rerank, contains: "6 month warranty" }
+    - { at: answer, contains: "6 month warranty" }
+- id: cancel
+  input: { question: "Can I cancel an order free of charge?" }
+  checks:
+    - { at: retrieve, contains: "until it is packed" }
+    - { at: rerank, contains: "until it is packed" }
+    - { at: answer, contains: "until it is packed" }
+- id: cash
+  input: { question: "Is cash on delivery available for my order?" }
+  checks:
+    - { at: retrieve, contains: "below 5000 rupees" }
+    - { at: rerank, contains: "below 5000 rupees" }
+    - { at: answer, contains: "below 5000 rupees" }
+- id: exchange
+  input: { question: "How do I exchange shoes to change the size?" }
+  checks:
+    - { at: retrieve, contains: "first exchange is free" }
+    - { at: rerank, contains: "first exchange is free" }
+    - { at: answer, contains: "first exchange is free" }
+- id: points
+  input: { question: "When do member points expire?" }
+  checks:
+    - { at: retrieve, contains: "after 1 year" }
+    - { at: rerank, contains: "after 1 year" }
+    - { at: answer, contains: "after 1 year" }
+- id: students
+  input: { question: "Do students get a discount with a college email?" }
+  checks:
+    - { at: retrieve, contains: "10 percent off" }
+    - { at: rerank, contains: "10 percent off" }
+    - { at: answer, contains: "10 percent off" }
+- id: sunday
+  input: { question: "When are stores open on Sunday?" }
+  checks:
+    - { at: retrieve, contains: "from 11 am" }
+    - { at: rerank, contains: "from 11 am" }
+    - { at: answer, contains: "from 11 am" }
+- id: leather
+  input: { question: "How do I clean leather shoes?" }
+  checks:
+    - { at: retrieve, contains: "dry cloth" }
+    - { at: rerank, contains: "dry cloth" }
+    - { at: answer, contains: "dry cloth" }
+- id: damaged
+  input: { question: "My parcel box is damaged, what must be reported?" }
+  checks:
+    - { at: retrieve, contains: "within 48 hours" }
+    - { at: rerank, contains: "within 48 hours" }
+    - { at: answer, contains: "within 48 hours" }
