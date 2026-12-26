@@ -22,7 +22,7 @@ from starlette.requests import ClientDisconnect
 
 from regressa.config.models import RecordConfig
 from regressa.errors import RegressaError
-from regressa.proxy.calls import APP_LEFT, JSON_TYPE, ApiRequest, Reply, describe
+from regressa.proxy.calls import APP_LEFT, JSON_TYPE, ApiRequest, FinishedCall, Reply, describe, read_answer
 from regressa.proxy.ledger import Ledger, OpenCall
 from regressa.proxy.openai_format import parse_json
 from regressa.proxy.recordings import RecordingFolder
@@ -60,13 +60,14 @@ class RecordingApp:
         ledger: Ledger,
         recordings: RecordingFolder,
         upstream: Upstream | None,
-        key: str | None,
+        secrets: tuple[str, ...],
     ) -> None:
         self._config = config
         self._ledger = ledger
         self._recordings = recordings
         self._upstream = upstream
-        self._key = key or ""
+        self._secrets = secrets
+        self._redactor = Redactor(secrets)
         self._relays: set[asyncio.Task[None]] = set()
         self._saves: set[asyncio.Task[None]] = set()
 
@@ -107,7 +108,7 @@ class RecordingApp:
         return call, body
 
     def _parse(self, http: Request, token: str, body: bytes) -> ApiRequest:
-        redactor = Redactor([self._key, token])
+        redactor = Redactor([*self._secrets, token])
         parsed = parse_json(body) if body or http.method == "POST" else None
         # Not `http.url`, which is built from the Host header and so is up to the app.
         query = http.scope["query_string"].decode("latin-1")
@@ -160,7 +161,7 @@ class RecordingApp:
 
     def _settle(self, call: OpenCall, reply: Reply, ended: float) -> None:
         """Books a call that was sent to the model API. The app sees the end of it only after this."""
-        finished = describe(call.request, reply, started=call.started, ended=ended, sent=True)
+        finished = self._describe(call, reply, ended=ended, sent=True)
         if not reply.partial:
             self._ledger.charge(finished)
         self._ledger.close(call, finished)
@@ -172,9 +173,19 @@ class RecordingApp:
 
     async def _save(self, call: OpenCall, reply: Reply) -> None:
         try:
-            await asyncio.to_thread(self._recordings.save, call.slot, call.request, reply)
+            await asyncio.to_thread(self._save_clean, call, reply)
         except Exception as err:
             _log.warning("could not save a recording: %s", err)
+
+    def _save_clean(self, call: OpenCall, reply: Reply) -> None:
+        """Recordings get committed. The app has already received the answer as it was."""
+        text = reply.content.decode("utf-8", "replace")
+        if (cleaned := self._redactor.text(text)) != text:
+            reply = reply.model_copy(update={"content": cleaned.encode()})
+        if reply.streamed and self._redactor.finds(read_answer(reply)):
+            _log.warning("an answer was not recorded: it contains a secret, spread over parts of a stream")
+            return
+        self._recordings.save(call.slot, call.request, reply)
 
     def _replay(self, call: OpenCall, reply: Reply) -> Response:
         self._close(call, reply, sent=True)
@@ -194,8 +205,12 @@ class RecordingApp:
         return _problem(status, message)
 
     def _close(self, call: OpenCall, reply: Reply, *, sent: bool) -> None:
-        finished = describe(call.request, reply, started=call.started, ended=time.perf_counter(), sent=sent)
-        self._ledger.close(call, finished)
+        self._ledger.close(call, self._describe(call, reply, ended=time.perf_counter(), sent=sent))
+
+    def _describe(self, call: OpenCall, reply: Reply, *, ended: float, sent: bool) -> FinishedCall:
+        return describe(
+            call.request, reply, redactor=self._redactor, started=call.started, ended=ended, sent=sent
+        )
 
     def _no_recording(self, call: OpenCall) -> str:
         trial = call.slot.trial

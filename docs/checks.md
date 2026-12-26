@@ -64,11 +64,11 @@ Every required entry needs its own call, so `[search, search]` means at least tw
 
 ```yaml
 - command: node checks/grade.js                 # exit code 0 passes; output on stdin as JSON
-- command: { run: "{python} -m pytest {project}/hidden-tests", seconds: 120 }
+- command: { run: "{python} -m pytest hidden-tests -o pythonpath={workspace}", seconds: 120 }
 - python: checks/graders.py:is_polite           # is_polite(output, case_input) -> bool
 ```
 
-A Python check can also return the reason it failed, as `(False, "too rude")`. Scripts never receive your keys.
+A Python check can also return the reason it failed, as `(False, "too rude")`. Commands run in the project folder, and `{workspace}` is the folder of [files the app worked on](apps.md#files-for-a-case). They never receive your keys.
 
 ## A model as the judge
 

@@ -15,6 +15,7 @@ from regressa.proxy import openai_format as fmt
 from regressa.proxy.base import Traffic
 from regressa.proxy.trim import trim
 from regressa.trace.events import ModelCallEvent, ToolEvent, Usage
+from regressa.trace.redact import Redactor
 
 JSON_TYPE = "application/json"
 STREAM_TYPE = "text/event-stream"
@@ -82,9 +83,12 @@ class FinishedCall:
         return self.failure is None and (self.event is None or self.event.status != APP_LEFT)
 
 
-def describe(request: ApiRequest, reply: Reply, *, started: float, ended: float, sent: bool) -> FinishedCall:
+def describe(
+    request: ApiRequest, reply: Reply, *, redactor: Redactor, started: float, ended: float, sent: bool
+) -> FinishedCall:
     """`sent` is false when the call was refused here and never reached the model API."""
-    answer = _read(reply)
+    # Before anything is shortened: half a secret would not be recognised later.
+    answer = redactor.json(read_answer(reply))
     status = reply.status
     if status < 400:
         status = fmt.error_status(answer) or status
@@ -113,7 +117,8 @@ def describe(request: ApiRequest, reply: Reply, *, started: float, ended: float,
     )
 
 
-def _read(reply: Reply) -> Any:
+def read_answer(reply: Reply) -> Any:
+    """The answer as JSON, with a stream put together into one."""
     text = reply.content.decode("utf-8", "replace")
     if reply.streamed:
         return fmt.rebuild_stream(text)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,13 +22,14 @@ def start_recorder(
     recordings: Path,
     *,
     real_key: str | None,
+    secrets: Iterable[str] = (),
     transport: httpx.BaseTransport | httpx.AsyncBaseTransport | None = None,
 ) -> AbstractContextManager[Recorder]:
-    """`transport` replaces the network, for tests and offline demos.
+    """`secrets` are kept out of recordings, like the key. `transport` replaces the network, for tests.
 
     The server is loaded on first use, because every command imports this
     package and most of them record nothing.
     """
     from regressa.proxy.server import serve_recorder
 
-    return serve_recorder(config, limits, recordings, real_key=real_key, transport=transport)
+    return serve_recorder(config, limits, recordings, real_key=real_key, secrets=secrets, transport=transport)

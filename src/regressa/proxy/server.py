@@ -8,7 +8,7 @@ import socket
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -72,12 +72,13 @@ def serve_recorder(
     recordings: Path,
     *,
     real_key: str | None,
+    secrets: Iterable[str] = (),
     transport: httpx.BaseTransport | httpx.AsyncBaseTransport | None = None,
 ) -> Iterator[Recorder]:
     """See `regressa.proxy.start_recorder`."""
     ledger = Ledger(limits)
     upstream = _upstream(config, limits, real_key, transport)
-    recorder = RecordingApp(config, ledger, RecordingFolder(recordings), upstream, real_key)
+    recorder = RecordingApp(config, ledger, RecordingFolder(recordings), upstream, (real_key or "", *secrets))
     with _serve(create_app(recorder)) as port:
         yield ProxyRecorder(config, ledger, f"http://{HOST}:{port}/v1")
 

@@ -5,7 +5,7 @@
 1. Each version is checked out into its own folder with `git worktree`, so your working copy is never touched. `app.setup` runs once per version and is reused for the same commit.
 2. Cases and checks always come from your current checkout. Both versions are marked by the same rules.
 3. Old and new runs take turns. If the model API slows down halfway, it hits both.
-4. Every result is saved as it arrives, in SQLite under `.regressa/`. A stopped run continues with `--resume`.
+4. Every result is saved as it arrives, in SQLite under `.regressa/`. A stopped run continues with `--resume`. It stops by itself at a limit, or when 8 runs in a row hit an outage, such as a wrong key.
 
 A rate limit is not a wrong answer. Runs that hit an outage are kept apart from failed ones and left out of the score. If they make up more than 10%, or more than 10% of the cases have no usable run, the verdict is INVALID, unless the rest already shows a clear drop.
 
@@ -61,6 +61,7 @@ Run `uv run python tests/unit/test_analysis_simulation.py` to get these tables a
 
 - **Few cases find only large drops.** Every report states the smallest drop its cases could usually catch. For three steps, aim for 30 cases.
 - **It can point too late.** If a change makes an early step's output worse in a way its checks do not notice, the drop shows up at a later step.
+- **One verdict per run and step.** If a case has two planted bugs and the first step misses one, a later step that loses the other is not counted. Small cases that test one thing find more.
 - **Flaky `must_pass` cases cause false alarms.** An unchanged case that passes only half the time still triggers one in about 1 of 16 comparisons. Use `must_pass` only for cases that always pass.
 - **Your cases decide what counts as quality.** A drop on something no case covers is not seen.
 - **Intervals are approximate with few cases.** In the worst simulated pattern, 8 cases where a rare kind breaks, the 95% interval held the true change 78% of the time.

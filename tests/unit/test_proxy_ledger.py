@@ -13,6 +13,7 @@ from regressa.proxy import ledger as ledger_module
 from regressa.proxy.calls import APP_LEFT, ApiRequest, FinishedCall, Reply, describe, summarize
 from regressa.proxy.ledger import Ledger, OpenCall
 from regressa.records import TrialKey
+from regressa.trace.redact import Redactor
 
 KEY = TrialKey(side="candidate", case_id="one", trial=0)
 
@@ -24,7 +25,8 @@ def request(text: str = "hi", **body: Any) -> ApiRequest:
 def call(
     ask: ApiRequest, started: float, ended: float, *, status: int = 200, content: bytes = b"{}"
 ) -> FinishedCall:
-    return describe(ask, Reply(status=status, content=content), started=started, ended=ended, sent=True)
+    reply = Reply(status=status, content=content)
+    return describe(ask, reply, redactor=Redactor([]), started=started, ended=ended, sent=True)
 
 
 def opened(ledger: Ledger, token: str, ask: ApiRequest) -> OpenCall:

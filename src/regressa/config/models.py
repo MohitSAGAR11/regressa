@@ -55,8 +55,12 @@ class Limits(Frozen):
     """Per trial. A trial that runs out of time counts as failed."""
     parallel: int = Field(default=4, ge=1, le=64)
     max_requests: int = Field(default=1000, ge=1)
-    """Recorded model calls plus judge calls in one run."""
+    """In one sitting: for the app's calls, and the same again for the judge's own.
+
+    Exact with `record:`. An app that reports its own usage may go over by the runs in progress.
+    """
     max_usd: float | None = Field(default=None, gt=0)
+    """Needs an API or app that reports what a call cost."""
 
 
 class RecordConfig(Frozen):

@@ -72,7 +72,7 @@ The same file takes three other kinds of line:
 {"error": "model overloaded", "retryable": true}
 ```
 
-`tool` lines are for the `tools` check, `usage` for the cost in the report, and a retryable `error` marks the run as an outage. The last step's output is the final answer, so you do not need to report that one.
+`tool` lines are for the `tools` check, `usage` for the cost in the report, and a retryable `error` marks the run as an outage. `max_requests` and `max_usd` also apply to usage reported this way, checked after each run. The last step's output is the final answer, so you do not need to report that one.
 
 ## Files for a case
 
@@ -83,14 +83,14 @@ An app that edits files, such as a coding agent, gets a fresh copy of a folder f
   input: "Prices are rounded down. Fix it."
   workspace: workspaces/rounding
   checks:
-    - command: "{python} -m pytest {project}/hidden-tests/rounding"
+    - command: "{python} -m pytest hidden-tests/rounding -o pythonpath={workspace}"
 ```
 
-The path of the copy is in `$REGRESSA_WORKSPACE`, or in the `X-Regressa-Workspace` header for a server. Files in `{project}` are not copied, so hidden tests stay outside the workspace.
+The path of the copy is in `$REGRESSA_WORKSPACE`, or in the `X-Regressa-Workspace` header for a server. Checks run in your project folder and get the same path as `{workspace}`, so hidden tests stay where the app does not see them. Tests that import what a model wrote also run it, on your machine and with your rights.
 
 ## Comparing settings instead of code
 
-The same version can run twice with different variables, for example to try another model:
+The same version can run twice with different variables, for example to try another model. These values are not secret and show up in the report:
 
 ```bash
 regressa compare main main --base-env MODEL=small --candidate-env MODEL=large
@@ -112,7 +112,7 @@ limits: { max_requests: 500, max_usd: 1 }
 
 You get the tokens, cost and tool calls of every run without changing the app, and hard limits on spending. The judge's own calls have a separate limit of the same number.
 
-Answers are saved in `regressa-recordings/`. Commit that folder, and `--replay` repeats a run for free with no key. A changed prompt has no recording, so it needs a live run. Recordings contain your prompts and the model's answers, so read them before you publish them.
+Answers are saved in `regressa-recordings/`. Commit that folder, and `--replay` repeats a run for free with no key. A changed prompt has no recording, so it needs a live run. The key and the values of `app.env` are removed, but recordings contain your prompts and the model's answers, so read them before you publish them.
 
 ## Docker
 

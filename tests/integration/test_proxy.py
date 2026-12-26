@@ -94,11 +94,19 @@ class Setup:
         self.folder = folder / "recordings"
 
     def start(
-        self, api: Handler | None = None, *, mode: str = "live", key: str | None = KEY, **limits: Any
+        self,
+        api: Handler | None = None,
+        *,
+        mode: str = "live",
+        key: str | None = KEY,
+        secrets: tuple[str, ...] = (),
+        **limits: Any,
     ) -> Any:
         config = RecordConfig.model_validate({"mode": mode, "upstream": "https://api.test/api/v1/"})
         transport = httpx.MockTransport(api or FakeApi())
-        return start_recorder(config, Limits(**limits), self.folder, real_key=key, transport=transport)
+        return start_recorder(
+            config, Limits(**limits), self.folder, real_key=key, secrets=secrets, transport=transport
+        )
 
     def files(self) -> list[Path]:
         return sorted(path for path in self.folder.rglob("*") if path.is_file())
@@ -639,6 +647,41 @@ def test_the_key_never_leaks(setup: Setup, caplog: pytest.LogCaptureFixture) -> 
     assert len(setup.files()) == 3 and "api.test" in ours and "[secret]" in stored and "[secret]" in returned
     for text in (returned, stored, ours, traffic.model_dump_json()):
         assert KEY not in text
+
+
+PASSWORD = 'db-"pass"-1234'
+
+
+def test_other_secrets_reach_the_model_but_no_recording(setup: Setup) -> None:
+    api = FakeApi()
+    with setup.start(api, secrets=(PASSWORD,)) as recorder:
+        answer, traffic = run(recorder, trial(), lambda app: app.post(ask(f"use {PASSWORD}")))
+    assert answer.json()["choices"][0]["message"]["content"] == f"re: use {PASSWORD}"
+    assert PASSWORD in json.loads(api.seen[0].content)["messages"][0]["content"]
+    assert len(setup.files()) == 1
+    kept = setup.files()[0].read_text("utf-8") + traffic.calls[0].model_dump_json()
+    assert "pass" not in kept.replace("[secret]", "") and kept.count("re: use [secret]") == 2
+    with setup.start(mode="replay", secrets=(PASSWORD,)) as recorder:
+        again, _ = run(recorder, trial(), lambda app: app.post(ask(f"use {PASSWORD}")))
+    assert again.json()["choices"][0]["message"]["content"] == "re: use [secret]"
+
+
+def test_a_long_answer_is_cleaned_before_it_is_shortened(setup: Setup) -> None:
+    text = "a" * 19_990 + KEY
+    api = FakeApi(lambda _: httpx.Response(200, json=said(text)))
+    with setup.start(api) as recorder:
+        _, traffic = run(recorder, trial(), App.post)
+    assert "sk-or" not in traffic.calls[0].model_dump_json()
+
+
+def test_a_secret_spread_over_a_stream_is_not_recorded(
+    setup: Setup, caplog: pytest.LogCaptureFixture
+) -> None:
+    api = streaming(chunk("hunter2-"), chunk("hunter2", "stop"), b"data: [DONE]\n\n")
+    with setup.start(api, secrets=("hunter2-hunter2",)) as recorder:
+        _, traffic = run(recorder, trial(), lambda app: app.post(ask(stream=True)))
+    assert setup.files() == [] and "it contains a secret" in caplog.text
+    assert "hunter2" not in traffic.calls[0].model_dump_json()
 
 
 def test_the_token_is_not_recorded(setup: Setup) -> None:

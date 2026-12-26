@@ -1,5 +1,6 @@
 """The shared models: what a user writes, and what is stored, survives a round trip."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -95,6 +96,8 @@ def test_usage_is_not_counted_twice() -> None:
 
 
 def test_redacts_nested_values_longest_first() -> None:
+    lines = Redactor(['line one\nline "two"'])
+    assert lines.text(json.dumps({"key": 'x line one\nline "two"'})) == '{"key": "x [secret]"}'
     redactor = Redactor.from_env(["KEY", "LONG", "GONE"], {"KEY": "sk-abc", "LONG": "sk-abc-def", "X": "1"})
     assert redactor.json({"sk-abc": ["a sk-abc-def b", 3]}) == {"[secret]": ["a [secret] b", 3]}
 
