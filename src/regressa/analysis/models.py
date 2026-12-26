@@ -13,7 +13,7 @@ CaseOutcome = Literal["lost", "gained", "same", "unknown"]
 
 
 class Interval(Frozen):
-    """95% interval."""
+    """95% interval. Those of the steps are 95% together, so each is a little wider."""
 
     low: float
     high: float
@@ -81,7 +81,10 @@ class Analysis(Frozen):
     score_name: ScoreName
     score: Change
     smallest_detectable_drop: float | None = None
-    """Fraction. With this many cases and trials, a smaller drop would usually go unnoticed."""
+    """Fraction. With this many cases and trials, a smaller drop would usually go unnoticed.
+
+    1 means that even a total collapse would. None when it is not known.
+    """
     cases: tuple[CaseChange, ...]
     steps: tuple[StepChange, ...]
     blame: Blame | None = None
