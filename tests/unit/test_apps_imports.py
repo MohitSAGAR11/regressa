@@ -43,9 +43,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import bot
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))  # Unread, it can cut the answer off.
         self.send_response(200)
         self.end_headers()
         self.wfile.write(bot.WHO.encode())
+import socket
+socket.getfqdn = str  # HTTPServer asks for its own name, which takes 35 s on some Macs.
 HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
 """
 APPS: list[dict[str, Any]] = [
@@ -97,7 +100,8 @@ def ask(root: Path, version: str, *, seconds: float = 20, **app: Any) -> AppRepl
 
 @pytest.mark.parametrize("app", APPS, ids=lambda app: next(iter(app.values())))
 def test_each_version_runs_its_own_code(root: Path, app: dict[str, Any]) -> None:
-    assert [ask(root, version, **app).output for version in ("old", "work")] == ["old", "new"]
+    replies = [ask(root, version, **app) for version in ("old", "work")]
+    assert [(reply.output, reply.error) for reply in replies] == [("old", None), ("new", None)]
 
 
 @pytest.mark.parametrize("function", ["shared:who", "early:who", "bot:at_once", "bot:fails", "bot:leaves"])

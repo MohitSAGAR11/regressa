@@ -13,10 +13,11 @@ from regressa.errors import ConfigError, RegressaError
 from regressa.guard import OUTAGES_IN_A_ROW
 
 APP = """\
-import json, pathlib, sys
+import json, pathlib, sys, uuid
 question = json.load(sys.stdin)
-with open(pathlib.Path(__file__).parent / "asked.log", "a") as log:
-    log.write(question + "\\n")
+log = pathlib.Path(__file__).with_name("asked")  # A file each: on Windows, shared ones lose lines.
+log.mkdir(exist_ok=True)
+(log / str(uuid.uuid4())).write_text(question)
 if question == "outage" and not pathlib.Path(__file__).with_name("back-up").exists():
     print("rate limited", file=sys.stderr)
     sys.exit(75)
@@ -43,7 +44,7 @@ def run(project: Project, **options: object) -> session.Outcome:
 
 
 def asked(folder: Path) -> list[str]:
-    return (folder / "asked.log").read_text("utf-8").split()
+    return sorted(file.read_text("utf-8") for file in (folder / "asked").iterdir())
 
 
 def test_resume_repeats_only_what_hit_an_outage(folder: Path) -> None:
@@ -54,7 +55,7 @@ def test_resume_repeats_only_what_hit_an_outage(folder: Path) -> None:
     second = run(project, resume=True)
     assert second.run.id == first.run.id
     assert second.analysis.verdict.result == "PASS"
-    assert sorted(asked(folder)) == ["fine"] * 2 + ["outage"] * 4
+    assert asked(folder) == ["fine"] * 2 + ["outage"] * 4
 
 
 def test_resume_refuses_to_mix_two_experiments(folder: Path) -> None:

@@ -46,6 +46,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(seen).encode())
 
+import socket
+socket.getfqdn = str  # HTTPServer asks for its own name, which takes 35 s on some Macs.
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
 """
 

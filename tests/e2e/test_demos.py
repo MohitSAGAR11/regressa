@@ -16,6 +16,10 @@ def compare(folder: Path, base: str, candidate: str | None) -> session.Outcome:
     return session.execute(load_project(folder), plan, say=lambda _: None)
 
 
+def git(folder: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=folder, check=True)
+
+
 @pytest.mark.parametrize("app", DEMOS, ids=lambda d: d.name)
 def test_names_the_step_that_broke(app: Demo, tmp_path: Path) -> None:
     demo.create(demo.find(app.name), tmp_path)
@@ -28,8 +32,18 @@ def test_names_the_step_that_broke(app: Demo, tmp_path: Path) -> None:
 
 def test_the_same_version_twice_is_not_worse(tmp_path: Path) -> None:
     demo.create(demo.find("agent"), tmp_path)
-    outcome = compare(tmp_path, "before", "before")
-    assert outcome.analysis.verdict.exit_code == 0
+    git(tmp_path, "checkout", "--quiet", "before")
+    agent = tmp_path / "agent.py"
+    slips = "random.random() > 1 / 30"
+    code = agent.read_text("utf-8")
+    assert slips in code
+    agent.write_text(code.replace(slips, "True"), "utf-8")
+    identity = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+    git(tmp_path, *identity, "commit", "--quiet", "-am", "steady")
+    outcome = compare(tmp_path, "HEAD", "HEAD")
+    # This agent never slips, so any lost run is a mistake of Regressa, not bad luck.
+    assert [trial for trial in outcome.run.trials if not trial.passed] == []
+    assert outcome.analysis.verdict.result == "PASS"
 
 
 def test_the_command_fails_a_build_and_leaves_the_working_copy_alone(tmp_path: Path) -> None:
