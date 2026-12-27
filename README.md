@@ -2,6 +2,14 @@
 
 **Find out if a change made your AI app worse, and which step broke.**
 
+<p align="center">
+  <a href="https://cdn.jsdelivr.net/gh/MohitSAGAR11/regressa@39f9ca03d0d6af35d237a4ec3a60a76af8e6c8ab/docs/demo.mp4">
+    <img src="docs/demo.gif" alt="Animated demo. A customer asks a shop assistant how many days they have to return shoes, and it answers with delivery prices. The old version got this right. Regressa runs 15 questions three times on each version: 43 of 45 runs were right before, 12 of 45 are now. Its report shows that the rerank step broke, and the code change behind it says: shorter pages first, so answers are quicker to read." width="800">
+  </a>
+  <br>
+  <sub><a href="https://cdn.jsdelivr.net/gh/MohitSAGAR11/regressa@39f9ca03d0d6af35d237a4ec3a60a76af8e6c8ab/docs/demo.mp4"><b>Watch it with sound</b></a> (22 seconds)</sub>
+</p>
+
 You change a prompt, a model or some code. Some answers get better, some get worse, and the same question can get a different answer every time you ask. Regressa runs the old and the new version of your app on the same cases, several times each, and tells you whether quality really dropped and where.
 
 ```
@@ -16,7 +24,11 @@ Lost       11 of 15 cases: return-window, refund-time, express, nepal, gift-
            card, cash, exchange, points, sunday, leather and 1 more
 ```
 
-That is real output from the bundled demo. It runs offline and needs no API key:
+That is real output from the bundled demo, the same one as in the video. Its answers are partly random, like a real model's, so the numbers differ a little from run to run.
+
+## Try it
+
+The demo runs offline and needs no API key. You need Git and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv tool install git+https://github.com/MohitSAGAR11/regressa
@@ -85,6 +97,18 @@ It shows where quality dropped, not why. If no step clearly fell, it says so.
 | **INVALID** | Too little of it worked to tell: over 10% of the runs were lost to outages, or the app only crashed | 2 |
 
 Exit code 3 means that something is set up wrong. One score decides. The report also gives the smallest drop your cases could have caught, because "no drop found" on ten cases does not mean there is none.
+
+## Can you trust it?
+
+It was measured on simulated apps, where the right verdict is known, with 2,000 comparisons for each number:
+
+| Situation | Result |
+|---|---|
+| Nothing changed | wrongly says FAIL in 2.1% of comparisons at most |
+| The pass rate drops 30 points, with 30 cases | says FAIL in 90.0% to 100% |
+| One of three steps drops 30 points, with 30 cases | names the right step in 73.2% to 99.7% |
+
+It does best when the app usually passes, and worst at naming the last step of an unsteady one. [How it works](docs/how-it-works.md) has the full tables and explains the statistics.
 
 ## In pull requests
 
