@@ -24,12 +24,8 @@ def retrieve(question, size=5):
 
 
 def rerank(question, pages, keep=2):
-    wanted = words(question)
-
-    def closeness(page):
-        return len(wanted & words(page)) / len(words(page))
-
-    return sorted(pages, key=closeness, reverse=True)[:keep]
+    """Shorter pages first, so answers are quicker to read."""
+    return sorted(pages, key=len)[:keep]
 
 
 def write_answer(question, pages):
