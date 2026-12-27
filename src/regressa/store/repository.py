@@ -38,7 +38,12 @@ class Store:
         self._db = sqlite3.connect(path)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys = ON")
-        self._db.executescript(files("regressa.store").joinpath("schema.sql").read_text("utf-8"))
+        # Otherwise every trial waits for the disk several times, up to half a second in all.
+        # A power cut can lose the last few trials, which `--resume` then runs again.
+        self._db.execute("PRAGMA journal_mode = WAL")
+        self._db.execute("PRAGMA synchronous = NORMAL")
+        schema = files("regressa.store").joinpath("schema.sql").read_text("utf-8")
+        self._db.executescript(f"BEGIN; {schema} COMMIT;")
 
     def __enter__(self) -> Self:
         return self
@@ -49,6 +54,7 @@ class Store:
         self._db.close()
 
     def create_run(self, run: Run) -> None:
+        """With its trials, if it has any already. All of it is saved, or nothing."""
         with self._db:
             self._db.execute(
                 "INSERT INTO runs VALUES (?, ?, ?, ?)",
@@ -58,33 +64,36 @@ class Store:
                 "INSERT INTO versions VALUES (?, ?, ?, ?, ?, ?)",
                 [(run.id, v.side, v.label, v.commit, v.dirty, _dump(v.env)) for v in run.versions],
             )
-        for trial in run.trials:
-            self.save_trial(run.id, trial)
+            for trial in run.trials:
+                self._write(run.id, trial)
 
     def save_trial(self, run_id: str, trial: Trial) -> None:
         """Replaces an earlier attempt at the same trial, as when resuming."""
-        key = trial.key
         with self._db:
-            self._db.execute(
-                "DELETE FROM trials WHERE run_id = ? AND side = ? AND case_id = ? AND trial = ?",
-                (run_id, key.side, key.case_id, key.trial),
-            )
-            row_id = self._db.execute(
-                "INSERT INTO trials (run_id, side, case_id, trial, status, output, error, duration_ms, usage)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    run_id, key.side, key.case_id, key.trial, trial.status, _dump(trial.output),
-                    trial.error, trial.duration_ms, trial.usage.model_dump_json(),
-                ),
-            ).lastrowid  # fmt: skip
-            self._db.executemany(
-                "INSERT INTO events VALUES (?, ?, ?, ?)",
-                [(row_id, seq, e.kind, e.model_dump_json()) for seq, e in enumerate(trial.events)],
-            )
-            self._db.executemany(
-                "INSERT INTO check_results VALUES (?, ?, ?, ?, ?)",
-                [(row_id, c.index, c.step, c.status, c.model_dump_json()) for c in trial.checks],
-            )
+            self._write(run_id, trial)
+
+    def _write(self, run_id: str, trial: Trial) -> None:
+        key = trial.key
+        self._db.execute(
+            "DELETE FROM trials WHERE run_id = ? AND side = ? AND case_id = ? AND trial = ?",
+            (run_id, key.side, key.case_id, key.trial),
+        )
+        row_id = self._db.execute(
+            "INSERT INTO trials (run_id, side, case_id, trial, status, output, error, duration_ms, usage)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                run_id, key.side, key.case_id, key.trial, trial.status, _dump(trial.output),
+                trial.error, trial.duration_ms, trial.usage.model_dump_json(),
+            ),
+        ).lastrowid  # fmt: skip
+        self._db.executemany(
+            "INSERT INTO events VALUES (?, ?, ?, ?)",
+            [(row_id, seq, e.kind, e.model_dump_json()) for seq, e in enumerate(trial.events)],
+        )
+        self._db.executemany(
+            "INSERT INTO check_results VALUES (?, ?, ?, ?, ?)",
+            [(row_id, c.index, c.step, c.status, c.model_dump_json()) for c in trial.checks],
+        )
 
     def load_run(self, run_id: str) -> Run:
         row = self._db.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
